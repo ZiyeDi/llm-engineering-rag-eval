@@ -1,0 +1,6 @@
+{"question":"Which project demonstrates theta-gamma rhythm generation and what metrics were used?","expected_sources":["qnc.md"],"required_terms":["theta-gamma","0.76","Fano"]}
+{"question":"What evidence supports AI chip software-hardware co-design experience?","expected_sources":["ai-chip-skills.md"],"required_terms":["Verilog-A","SPICE","RTL"]}
+{"question":"How does the FeCFET project connect to in-memory computing?","expected_sources":["fecfet-memory.md"],"required_terms":["AND","2T1R","conductivity"]}
+{"question":"Which patents support neuromorphic device and adaptive system experience?","expected_sources":["patents.md"],"required_terms":["ZL202610337336.X","ZL202610337285.0"]}
+{"question":"What RAG bug was debugged and what fixed it?","expected_sources":["debugging-rag.md"],"required_terms":["citation","source coverage","query rewriter"]}
+

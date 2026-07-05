@@ -1,0 +1,10 @@
+[project]
+name = "llm-engineering-rag-eval"
+version = "0.1.0"
+description = "A production-style RAG and evaluation pipeline for AI chip engineering notes."
+requires-python = ">=3.10"
+dependencies = []
+
+[tool.setuptools.packages.find]
+include = ["chiprag*"]
+
