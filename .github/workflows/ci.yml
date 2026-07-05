@@ -13,4 +13,4 @@ jobs:
         with:
           python-version: "3.11"
       - run: python -m unittest discover -s tests
-      - run: python -m chiprag evaluate --report eval/report.md
+      - run: python -m nemotron_debug fixture-eval --report eval/report.md

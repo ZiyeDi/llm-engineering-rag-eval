@@ -1,13 +1,14 @@
-# RAG Evaluation Report
+# Nemotron Debug Evaluation Report
 
-- Cases: 5
-- Passed: 5
-- Pass rate: 100%
+- Cases: 6
+- Passed: 3
+- Pass rate: 50%
 
-| Case | Result | Expected sources | Citations | Missing terms | Warnings |
-| --- | --- | --- | --- | --- | --- |
-| Which project demonstrates theta-gamma rhythm generation and what metrics were used? | PASS | qnc.md | qnc.md#1, qnc.md#2, npc-electronic-spinal-cord.md#1 | - | - |
-| What evidence supports AI chip software-hardware co-design experience? | PASS | ai-chip-skills.md | ai-chip-skills.md#1, ai-chip-skills.md#2, debugging-rag.md#2 | - | - |
-| How does the FeCFET project connect to in-memory computing? | PASS | fecfet-memory.md | fecfet-memory.md#1, fecfet-memory.md#2, qnc.md#1 | - | - |
-| Which patents support neuromorphic device and adaptive system experience? | PASS | patents.md | patents.md#1, npc-electronic-spinal-cord.md#1, npc-electronic-spinal-cord.md#2 | - | - |
-| What RAG bug was debugged and what fixed it? | PASS | debugging-rag.md | debugging-rag.md#2, debugging-rag.md#1, npc-electronic-spinal-cord.md#1 | - | - |
+| Case | Prompt | Result | Schema | Expected | Actual | Missing evidence | Error |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| cuda_oom | v0 | FAIL | BAD | runtime_error | - | CUDA out of memory, batch size | response must start with a JSON object, not prose or Markdown |
+| nim_auth | v0 | FAIL | BAD | auth_error | - | 401, NVIDIA_API_KEY | response must start with a JSON object, not prose or Markdown |
+| tool_schema | v0 | FAIL | BAD | tool_call_schema_error | - | tool call, plain text | response must start with a JSON object, not prose or Markdown |
+| cuda_oom | v1 | PASS | OK | runtime_error | runtime_error | - | - |
+| nim_auth | v1 | PASS | OK | auth_error | auth_error | - | - |
+| tool_schema | v1 | PASS | OK | tool_call_schema_error | tool_call_schema_error | - | - |

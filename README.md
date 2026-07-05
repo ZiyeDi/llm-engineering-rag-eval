@@ -1,114 +1,112 @@
-# LLM Engineering RAG + Evaluation Pipeline
+# NVIDIA Nemotron LLM Debug Harness
 
-This repository is a production-style LLM engineering project for AI chip and neuromorphic-device notes.
-It demonstrates hands-on experience applying LLM patterns to engineering problems: retrieval-augmented
-generation (RAG), an agent-style workflow, traceable citations, evaluation, and a documented debugging incident.
+This repository is a debugging project built around NVIDIA's published Nemotron LLM family, specifically
+`nvidia/llama-3.1-nemotron-nano-8b-v1` as exposed through NVIDIA NIM / build.nvidia.com and published on
+Hugging Face by NVIDIA.
 
-## Why This Project Exists
-
-Target hiring signal:
+It targets this hiring signal:
 
 > Hands-on experience applying LLMs to engineering problems: agents, MCP, RAG, or evaluation pipelines.
 > Have shipped an LLM-backed feature in production and can tell us about a time you had to debug one.
 
-This project is designed as a GitHub-published engineering artifact that can be discussed honestly in an
-interview. It ships a runnable RAG feature, an evaluation pipeline, and a concrete debug write-up about citation
-drift in a RAG system.
+## What Was Found
 
-## Feature
+The selected NVIDIA LLM is:
 
-The feature is an **AI chip engineering RAG copilot**. Given a question, it:
+- Model: `nvidia/llama-3.1-nemotron-nano-8b-v1`
+- Provider: NVIDIA
+- Official API style: OpenAI-compatible NVIDIA NIM chat completions endpoint
+- Intended strengths in the public model card: RAG, tool calling, reasoning, roleplay, and instruction following
 
-1. Rewrites the engineering query with domain terms.
-2. Retrieves relevant chunks from an AI chip / neuromorphic-device corpus.
-3. Generates a grounded answer with citations.
-4. Emits a trace containing retrieval scores, matched terms, source coverage, warnings, and citations.
-5. Runs evaluation cases that check both answer terms and citation sources.
+Source notes are stored in [`research/nvidia-nemotron-source.md`](research/nvidia-nemotron-source.md).
+Primary references: [NVIDIA Build model page](https://build.nvidia.com/nvidia/llama-3_1-nemotron-nano-8b-v1),
+[NVIDIA NIM API reference](https://docs.nvidia.com/nim/large-language-models/latest/api-reference.html), and
+[NVIDIA's Hugging Face model card](https://huggingface.co/nvidia/Llama-3.1-Nemotron-Nano-8B-v1).
 
-The default generator is deterministic so the project runs without secrets. The architecture mirrors a real
-LLM-backed feature boundary: retrieved context is passed through a generator interface, citations are required,
-and the quality gates evaluate groundedness rather than only fluency.
+## LLM-Backed Feature
 
-## Architecture
+The feature is an **engineering log triage agent** backed by NVIDIA Nemotron.
 
-```text
-question
-  |
-  v
-query rewrite -----> TF-IDF retriever -----> top-k chunks
-  |                         |                    |
-  |                         v                    v
-  |                  source coverage       grounded generator
-  |                                             |
-  v                                             v
-trace JSON <----------------------------- cited answer
-  |
-  v
-evaluation pipeline: expected sources + required terms + warning checks
+Given a CUDA, NIM, CI, or agent/tool-call failure log, it asks the LLM to return strict JSON:
+
+```json
+{
+  "category": "runtime_error",
+  "severity": "high",
+  "root_cause": "CUDA out of memory during batched inference",
+  "fix": "Reduce batch size or max tokens; verify GPU memory headroom.",
+  "evidence": ["CUDA out of memory", "batch size"],
+  "confidence": 0.86
+}
 ```
 
-## Quick Start
+The engineering problem is not just "call an LLM." The project tests whether the model can stay inside a
+machine-readable tool contract, which is a common production failure mode for agentic and tool-calling systems.
+
+## Debugged Failure
+
+The debug incident is **JSON/tool-call contract drift**:
+
+- `v0` prompt asked for JSON but the model-style output included prose, Markdown fences, and a string confidence.
+- The downstream parser could not reliably consume the response.
+- `v1` prompt tightened the schema, banned Markdown wrapping, added category constraints, and paired that with
+  schema validation plus evaluation gates.
+
+The incident write-up is in [`debug/incident-tool-call-json-drift.md`](debug/incident-tool-call-json-drift.md).
+
+## Run Without Secrets
+
+Fixture evaluation reproduces the bug and the fix without an API key:
 
 ```bash
 python -m unittest discover -s tests
-python -m chiprag answer "What shows AI chip software-hardware co-design experience?" --trace trace.json
-python -m chiprag evaluate --report eval/report.md
+python -m nemotron_debug fixture-eval --report eval/report.md
 ```
 
-Example answer:
+## Run Against NVIDIA NIM
 
-```text
-The resume target is AI chip software-hardware co-design. Tools and languages include Verilog-A,
-MATLAB, Python, Linux, SPICE and circuit simulation... [ai-chip-skills.md#1]
-```
-
-## Evaluation
-
-The evaluation data lives in [`eval/questions.jsonl`](eval/questions.jsonl). Each case defines:
-
-- `question`
-- `expected_sources`
-- `required_terms`
-
-The evaluator fails a case when the answer lacks required terms or does not cite the expected source. This is
-important because many RAG failures sound fluent but cite the wrong document.
-
-Generate the report:
+To call NVIDIA's hosted NIM endpoint, set an API key from build.nvidia.com:
 
 ```bash
-python -m chiprag evaluate --report eval/report.md
+set NVIDIA_API_KEY=your_key_here
+python -m nemotron_debug live-eval --prompt-version v1 --report eval/live-report.md
 ```
 
-## Debugging Story
+You can also triage a single log:
 
-See [`debug/incident-rag-citation-drift.md`](debug/incident-rag-citation-drift.md).
+```bash
+python -m nemotron_debug triage --log-file examples/cuda_oom.log --prompt-version v1
+```
 
-Short version:
-
-- **Symptom:** an answer to an AI chip co-design question cited patent text instead of the skill-stack document.
-- **Root cause:** generic words such as "system" and "adaptive" overpowered concrete engineering terms.
-- **Fix:** query expansion for AI chip terms, source coverage in traces, and evaluation checks for expected citation sources.
-- **Lesson:** debug retrieval, chunking, source attribution, and evaluation labels before blaming the generator.
+The default endpoint is `https://integrate.api.nvidia.com/v1` and the default model is
+`nvidia/llama-3.1-nemotron-nano-8b-v1`.
 
 ## Repository Layout
 
 ```text
-chiprag/
-  agent.py          # agent-style query rewrite, retrieval, generation, trace
-  corpus.py         # document loading and chunking
-  retrieval.py      # dependency-free TF-IDF retrieval
-  llm.py            # grounded generator boundary
-  evaluation.py     # quality gates and markdown report
-corpus/             # AI chip and neuromorphic engineering notes
-eval/               # JSONL evaluation cases and generated report
-debug/              # debugging incident write-up
-tests/              # unit tests for retrieval behavior
+nemotron_debug/
+  client.py          # NVIDIA NIM OpenAI-compatible chat client
+  feature.py         # engineering-log triage message builder
+  evaluator.py       # strict JSON schema checks and report writer
+  fixtures.py        # reproducible v0 failure / v1 fixed outputs
+prompts/
+  v0_buggy_system.txt
+  v1_strict_json_system.txt
+eval/
+  cases.jsonl
+  report.md
+debug/
+  incident-tool-call-json-drift.md
+research/
+  nvidia-nemotron-source.md
+examples/
+  cuda_oom.log
 ```
 
 ## Interview Talking Points
 
-- I built a RAG-style engineering assistant for AI chip and neuromorphic-device notes.
-- The feature returns cited answers and saves traces, so debugging is based on retrieval evidence rather than vibes.
-- I added an evaluation pipeline that checks expected sources, required technical terms, and warning flags.
-- A real failure mode was citation drift: the answer looked plausible but cited the wrong source. I fixed it by adding query expansion, source coverage, and expected-source evaluation.
-- The same pattern can be extended to an MCP server by exposing retrieval, answer generation, and evaluation as tools.
+- I selected NVIDIA's published Nemotron Nano 8B model and wrapped it as a real LLM-backed engineering feature.
+- The feature triages engineering logs into a strict JSON tool contract.
+- I reproduced a common LLM production bug: valid-looking prose that breaks downstream parsers.
+- I fixed it with prompt constraints, schema validation, eval cases, and a regression report.
+- The project can run in fixture mode without secrets or against NVIDIA NIM with `NVIDIA_API_KEY`.

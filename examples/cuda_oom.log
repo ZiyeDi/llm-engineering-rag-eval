@@ -1,0 +1,3 @@
+ERROR RuntimeError: CUDA out of memory. Tried to allocate 3.12 GiB.
+Current batch size=16 and max_tokens=4096.
+Reduce batch size or move to a larger GPU.
